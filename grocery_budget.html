@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Grocery Budget Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F5F5F5;
+      --surface: #FFFFFF;
+      --border: #E0E0E0;
+      --text: #212121;
+      --muted: #757575;
+      --faint: #9E9E9E;
+      --accent: #2E7D32;
+      --accent-light: #E8F5E9;
+      --warn: #F57F17;
+      --warn-light: #FFF8E1;
+      --danger: #C62828;
+      --danger-light: #FFEBEE;
+      --radius: 14px;
+      --shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .main { padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* Budget card */
+    .budget-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .budget-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .budget-top label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--faint);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .budget-top button {
+      font-size: 12px;
+      color: var(--accent);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      padding: 4px 0;
+    }
+
+    .budget-amounts {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .budget-stat {
+      flex: 1;
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .budget-stat .val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .budget-stat .lbl {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .budget-stat.remaining .val.over { color: var(--danger); }
+    .budget-stat.remaining .val.warn { color: var(--warn); }
+    .budget-stat.remaining .val.ok { color: var(--accent); }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.3s ease, background-color 0.3s;
+    }
+
+    .budget-set {
+      display: none;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .budget-set.show { display: flex; }
+
+    .budget-set input {
+      flex: 1;
+      height: 42px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 15px;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .budget-set input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .budget-set button {
+      height: 42px;
+      padding: 0 16px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Add item */
+    .add-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .add-card h2 {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--faint);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .add-row input[type="text"] {
+      flex: 2;
+      height: 46px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 15px;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .add-row input[type="number"] {
+      flex: 1;
+      height: 46px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 15px;
+      color: var(--text);
+      background: var(--bg);
+      min-width: 0;
+    }
+
+    .add-row input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .add-btn {
+      height: 46px;
+      width: 46px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 300;
+      border: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .add-btn:active { opacity: 0.85; }
+
+    /* Items list */
+    .items-section { display: flex; flex-direction: column; gap: 8px; }
+
+    .items-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .items-header span {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--faint);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .clear-btn {
+      font-size: 12px;
+      color: var(--danger);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .item {
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .item-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-price {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .item-del {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+      color: var(--faint);
+      padding: 4px;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .item-del:active { color: var(--danger); }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px dashed var(--border);
+    }
+
+    .empty-state .icon { font-size: 36px; margin-bottom: 8px; }
+    .empty-state p { font-size: 14px; color: var(--muted); }
+
+    /* Status banner */
+    .status-banner {
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .status-banner.over {
+      background: var(--danger-light);
+      color: var(--danger);
+      display: block;
+    }
+
+    .status-banner.warn {
+      background: var(--warn-light);
+      color: var(--warn);
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Grocery Budget</h1>
+  <p>Track spending as you shop</p>
+</header>
+
+<div class="main">
+
+  <!-- Budget card -->
+  <div class="budget-card">
+    <div class="budget-top">
+      <label>Budget</label>
+      <button id="editBudgetBtn" onclick="toggleBudgetEdit()">Edit</button>
+    </div>
+
+    <div class="budget-amounts">
+      <div class="budget-stat">
+        <div class="val" id="spentVal">$0.00</div>
+        <div class="lbl">Spent</div>
+      </div>
+      <div class="budget-stat remaining">
+        <div class="val ok" id="remainingVal">—</div>
+        <div class="lbl">Remaining</div>
+      </div>
+      <div class="budget-stat">
+        <div class="val" id="budgetVal">—</div>
+        <div class="lbl">Limit</div>
+      </div>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:0%; background: #2E7D32;"></div>
+    </div>
+
+    <div class="budget-set" id="budgetSet">
+      <input type="number" id="budgetInput" placeholder="Budget limit e.g. 150" min="0" step="0.01" inputmode="decimal" />
+      <button onclick="saveBudget()">Set</button>
+    </div>
+  </div>
+
+  <!-- Status banner -->
+  <div class="status-banner" id="statusBanner"></div>
+
+  <!-- Add item -->
+  <div class="add-card">
+    <h2>Add Item</h2>
+    <div class="add-row">
+      <input type="text" id="itemName" placeholder="Item name" autocomplete="off" />
+      <input type="number" id="itemPrice" placeholder="$0.00" min="0" step="0.01" inputmode="decimal" />
+      <button class="add-btn" onclick="addItem()" aria-label="Add">+</button>
+    </div>
+  </div>
+
+  <!-- Items list -->
+  <div class="items-section">
+    <div class="items-header">
+      <span id="itemsLabel">Items</span>
+      <button class="clear-btn" onclick="clearAll()">Clear all</button>
+    </div>
+    <div id="itemsList"></div>
+  </div>
+
+</div>
+
+<script>
+  const STORAGE_KEY = 'grocery_budget_v1';
+
+  let state = load();
+
+  function load() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { budget: null, items: [] };
+    } catch { return { budget: null, items: [] }; }
+  }
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function fmt(n) {
+    return '$' + n.toFixed(2);
+  }
+
+  function render() {
+    const total = state.items.reduce((s, i) => s + i.price, 0);
+    const budget = state.budget;
+
+    // spent
+    document.getElementById('spentVal').textContent = fmt(total);
+
+    // budget limit & remaining
+    const budgetVal = document.getElementById('budgetVal');
+    const remainingVal = document.getElementById('remainingVal');
+    const fill = document.getElementById('progressFill');
+    const banner = document.getElementById('statusBanner');
+
+    if (budget !== null) {
+      const remaining = budget - total;
+      const pct = Math.min((total / budget) * 100, 100);
+      budgetVal.textContent = fmt(budget);
+
+      remainingVal.textContent = remaining >= 0 ? fmt(remaining) : '-' + fmt(-remaining);
+      remainingVal.className = 'val ' + (remaining < 0 ? 'over' : remaining < budget * 0.15 ? 'warn' : 'ok');
+
+      fill.style.width = pct + '%';
+      fill.style.backgroundColor = remaining < 0 ? '#C62828' : remaining < budget * 0.15 ? '#F57F17' : '#2E7D32';
+
+      if (remaining < 0) {
+        banner.className = 'status-banner over';
+        banner.textContent = 'Over budget by ' + fmt(-remaining) + '!';
+      } else if (remaining < budget * 0.15) {
+        banner.className = 'status-banner warn';
+        banner.textContent = 'Almost at your limit — ' + fmt(remaining) + ' left.';
+      } else {
+        banner.className = 'status-banner';
+      }
+    } else {
+      budgetVal.textContent = '—';
+      remainingVal.textContent = '—';
+      remainingVal.className = 'val ok';
+      fill.style.width = '0%';
+      banner.className = 'status-banner';
+    }
+
+    // items
+    const list = document.getElementById('itemsList');
+    const label = document.getElementById('itemsLabel');
+    label.textContent = 'Items' + (state.items.length ? ' (' + state.items.length + ')' : '');
+
+    if (state.items.length === 0) {
+      list.innerHTML = '<div class="empty-state"><div class="icon">🛒</div><p>No items yet. Add your first one above.</p></div>';
+    } else {
+      list.innerHTML = state.items.map((item, i) => `
+        <div class="item">
+          <span class="item-name">${escHtml(item.name)}</span>
+          <span class="item-price">${fmt(item.price)}</span>
+          <button class="item-del" onclick="removeItem(${i})" aria-label="Remove">×</button>
+        </div>
+      `).join('');
+    }
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function addItem() {
+    const nameEl = document.getElementById('itemName');
+    const priceEl = document.getElementById('itemPrice');
+    const name = nameEl.value.trim();
+    const price = parseFloat(priceEl.value);
+
+    if (!name) { nameEl.focus(); return; }
+    if (isNaN(price) || price < 0) { priceEl.focus(); return; }
+
+    state.items.unshift({ name, price });
+    save();
+    render();
+
+    nameEl.value = '';
+    priceEl.value = '';
+    nameEl.focus();
+  }
+
+  function removeItem(i) {
+    state.items.splice(i, 1);
+    save();
+    render();
+  }
+
+  function clearAll() {
+    if (state.items.length === 0) return;
+    if (confirm('Remove all ' + state.items.length + ' items?')) {
+      state.items = [];
+      save();
+      render();
+    }
+  }
+
+  function toggleBudgetEdit() {
+    const set = document.getElementById('budgetSet');
+    const inp = document.getElementById('budgetInput');
+    const showing = set.classList.contains('show');
+    if (showing) {
+      set.classList.remove('show');
+      document.getElementById('editBudgetBtn').textContent = 'Edit';
+    } else {
+      if (state.budget !== null) inp.value = state.budget;
+      set.classList.add('show');
+      document.getElementById('editBudgetBtn').textContent = 'Cancel';
+      inp.focus();
+    }
+  }
+
+  function saveBudget() {
+    const val = parseFloat(document.getElementById('budgetInput').value);
+    if (!isNaN(val) && val >= 0) {
+      state.budget = val;
+      save();
+      render();
+    }
+    toggleBudgetEdit();
+  }
+
+  // Enter key shortcuts
+  document.getElementById('itemName').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('itemPrice').focus();
+  });
+  document.getElementById('itemPrice').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addItem();
+  });
+  document.getElementById('budgetInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveBudget();
+  });
+
+  render();
+</script>
+</body>
+</html>
